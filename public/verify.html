@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Staff ID Verification — Telangana Echo Media</title>
+  <link rel="icon" type="image/svg+xml" href="/icon.svg">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Noto+Sans+Telugu:wght@600;700&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; padding: 24px 16px;
+      background: linear-gradient(150deg, #081B38 0%, #0D2952 60%, #1F0A10 100%);
+      font-family: "Inter", "Noto Sans Telugu", sans-serif; color: #101828;
+      display: grid; place-items: center;
+    }
+    .card {
+      width: min(460px, 100%); background: #FFFFFF; border-radius: 16px;
+      overflow: hidden; box-shadow: 0 24px 60px rgba(0,0,0,0.45);
+    }
+    .head {
+      background: #081B38; color: #fff; padding: 18px 22px;
+      display: flex; align-items: center; gap: 12px; border-bottom: 4px solid #D90016;
+    }
+    .head strong { font-family: "Playfair Display", Georgia, serif; font-size: 20px; display: block; }
+    .head small { color: #CBD5E1; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; }
+    .body { padding: 24px; text-align: center; }
+    .status {
+      display: inline-block; padding: 6px 16px; border-radius: 999px;
+      font-size: 12px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+    .st-active { background: #DCFCE7; color: #087A49; border: 1px solid #86EFAC; }
+    .st-bad { background: #FEE2E2; color: #D90016; border: 1px solid #FCA5A5; }
+    .st-warn { background: #FEF3C7; color: #965600; border: 1px solid #FCD34D; }
+    .avatar {
+      width: 96px; height: 96px; border-radius: 50%; margin: 0 auto 12px;
+      background: #081B38; color: #fff; border: 4px solid #E2E8F0;
+      display: grid; place-items: center; font-family: "Playfair Display", serif;
+      font-size: 38px; font-weight: 800; overflow: hidden;
+    }
+    .avatar img { width: 100%; height: 100%; object-fit: cover; }
+    h1 { margin: 0 0 4px; font-family: "Playfair Display", Georgia, serif; font-size: 24px; }
+    .desig { color: #D90016; font-weight: 800; font-size: 13px; text-transform: uppercase; letter-spacing: 0.05em; }
+    .meta {
+      margin: 18px 0; padding: 14px; border-radius: 10px;
+      background: #F4F7FC; border: 1px solid #E2E8F0; text-align: left;
+      display: grid; gap: 8px; font-size: 13.5px;
+    }
+    .meta div { display: flex; justify-content: space-between; gap: 10px; }
+    .meta span { color: #64748B; font-weight: 600; }
+    .disc {
+      font-size: 11.5px; color: #64748B; line-height: 1.5;
+      border-top: 1px solid #E2E8F0; padding-top: 12px; margin-top: 12px;
+    }
+    form { display: flex; gap: 8px; margin-top: 16px; }
+    input { flex: 1; padding: 10px 12px; border: 1px solid #CBD5E1; border-radius: 8px; font: inherit; font-size: 13px; }
+    button { background: #081B38; color: #fff; border: 0; border-radius: 8px; padding: 10px 16px; font-weight: 700; cursor: pointer; }
+    .scan-box { margin-top: 12px; display: none; }
+    .scan-box video { width: 100%; border-radius: 10px; border: 2px solid #081B38; background: #000; }
+    .btn-scan { background: #2457D6; width: 100%; margin-top: 10px; }
+    .btn-stop { background: #D90016; width: 100%; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <header class="head">
+      <img src="/logo.svg" width="44" height="44" alt="TE">
+      <div><strong>Telangana Echo Media</strong><small>Official Staff ID Verification</small></div>
+    </header>
+    <div class="body" id="out">Checking verification record…</div>
+    <div class="body" style="padding-top:0">
+      <button type="button" class="btn-scan" id="btn-cam-scan">Scan QR Code with Camera</button>
+      <div class="scan-box" id="scan-box">
+        <video id="scan-video" autoplay playsinline muted></video>
+        <div id="scan-msg" style="font-size:12px;color:#64748B;margin-top:6px">Point camera at the verification QR code on the ID card.</div>
+        <button type="button" class="btn-stop" id="btn-cam-stop">Stop Camera</button>
+      </div>
+    </div>
+  </div>
+  <script>
+    const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')
+    async function verify(code) {
+      const out = document.getElementById('out')
+      if (!code) {
+        out.innerHTML = `<h2>Verify Staff ID</h2><p style="color:#64748B;font-size:13.5px">Enter an Employee ID (e.g. TE-ADMIN-0001) or scan a card QR code.</p><form id="vf"><input id="vc" placeholder="TE-ADMIN-0001" required><button>Verify</button></form>`
+        document.getElementById('vf').onsubmit = e => { e.preventDefault(); location.href = '/verify/' + encodeURIComponent(document.getElementById('vc').value.trim()) }
+        return
+      }
+      try {
+        const r = await fetch('/api/verify/' + encodeURIComponent(code))
+        const d = await r.json()
+        if (!r.ok || d.status === 'invalid') {
+          out.innerHTML = `<span class="status st-bad">INVALID CARD</span><h1>Unverified ID</h1><p style="color:#64748B;font-size:13.5px">No active or registered Telangana Echo Media staff ID matched <strong>${esc(code)}</strong>.</p><form id="vf"><input id="vc" placeholder="Try another ID"><button>Verify</button></form>`
+        } else {
+          const cls = d.status === 'active' ? 'st-active' : (d.status === 'expired' || d.status === 'suspended' ? 'st-warn' : 'st-bad')
+          const label = d.status === 'active' ? 'ACTIVE & VERIFIED' : d.status.toUpperCase()
+          out.innerHTML = `
+            <span class="status ${cls}">${esc(label)}</span>
+            <div class="avatar">${d.photo_url ? `<img src="${esc(d.photo_url)}" alt="">` : esc((d.full_name || 'T')[0])}</div>
+            <h1>${esc(d.full_name)}</h1>
+            <div class="desig">${esc(d.designation)}</div>
+            <div class="meta">
+              <div><span>Employee ID</span><strong>${esc(d.employee_id)}</strong></div>
+              <div><span>Department</span><strong>${esc(d.department)}</strong></div>
+              <div><span>District</span><strong>${esc(d.district)}</strong></div>
+              <div><span>Issued</span><strong>${esc(d.issue_date)}</strong></div>
+              <div><span>Valid Thru</span><strong>${esc(d.expiry_date)}</strong></div>
+            </div>
+            <div class="disc">${esc(d.disclaimer)}</div>
+            <div style="margin-top:14px"><a href="/" style="color:#2457D6;font-weight:700;font-size:13px">← Return to Telangana Echo</a></div>`
+        }
+        document.getElementById('vf')?.addEventListener('submit', e => { e.preventDefault(); location.href = '/verify/' + encodeURIComponent(document.getElementById('vc').value.trim()) })
+      } catch {
+        out.innerHTML = '<span class="status st-bad">ERROR</span><p>Could not reach verification server.</p>'
+      }
+    }
+
+    // Optional Camera QR Scanner (uses native BarcodeDetector where supported)
+    let stream = null, scanTimer = null
+    const stopCam = () => {
+      if (scanTimer) clearInterval(scanTimer)
+      scanTimer = null
+      if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null }
+      document.getElementById('scan-box').style.display = 'none'
+    }
+    document.getElementById('btn-cam-stop').onclick = stopCam
+    document.getElementById('btn-cam-scan').onclick = async () => {
+      const box = document.getElementById('scan-box')
+      const msg = document.getElementById('scan-msg')
+      box.style.display = 'block'
+      if (!('BarcodeDetector' in window)) {
+        msg.textContent = 'Live camera QR scanning requires Chrome/Edge on Android or desktop. You can scan using your phone camera app directly or enter the Employee ID above.'
+        return
+      }
+      if (!navigator.mediaDevices?.getUserMedia) {
+        msg.textContent = 'Camera access requires HTTPS or localhost.'
+        return
+      }
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
+        const video = document.getElementById('scan-video')
+        video.srcObject = stream
+        const detector = new BarcodeDetector({ formats: ['qr_code'] })
+        scanTimer = setInterval(async () => {
+          try {
+            const codes = await detector.detect(video)
+            if (codes.length && codes[0].rawValue) {
+              const raw = codes[0].rawValue.trim()
+              stopCam()
+              const tok = raw.match(/\/verify\/([^/?#]+)/)
+              location.href = '/verify/' + encodeURIComponent(tok ? decodeURIComponent(tok[1]) : raw)
+            }
+          } catch {}
+        }, 450)
+      } catch (err) {
+        msg.textContent = 'Camera permission denied or unavailable (' + (err.message || 'error') + '). Use manual verification above.'
+      }
+    }
+
+    const m = location.pathname.match(/^\/verify\/([^/]+)/)
+    verify(m ? decodeURIComponent(m[1]) : '')
+  </script>
+</body>
+</html>

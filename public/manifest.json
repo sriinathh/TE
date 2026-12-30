@@ -1,0 +1,26 @@
+{
+  "name": "Telangana Echo — ప్రజల గొంతుక",
+  "short_name": "Telangana Echo",
+  "description": "Independent Telugu, English & Hindi digital news, daily e-Paper (తెలంగాణ ఎకో), and TE LIVE broadcasting across Telangana.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F5F7FA",
+  "theme_color": "#071B38",
+  "lang": "en-IN",
+  "categories": ["news", "magazines"],
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    { "name": "Live TV", "short_name": "Live", "url": "/live" },
+    { "name": "e-Paper", "short_name": "Paper", "url": "/epaper" },
+    { "name": "Districts", "short_name": "Districts", "url": "/districts" }
+  ]
+}

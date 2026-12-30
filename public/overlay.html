@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>TE LIVE — OBS Broadcast Overlay</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700;800&family=Noto+Sans+Telugu:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 100vw; height: 100vh;
+      overflow: hidden; background: transparent;
+      font-family: "Inter", "Noto Sans Telugu", sans-serif;
+    }
+    .bug-top {
+      position: fixed; top: 32px; left: 40px; right: 40px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .live-pill {
+      display: inline-flex; align-items: center; gap: 10px;
+      background: #D90016; color: #FFFFFF; padding: 8px 18px;
+      border-radius: 6px; font-weight: 800; font-size: 20px; letter-spacing: 0.06em;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.45);
+    }
+    .live-pill.offline { background: rgba(8, 27, 56, 0.86); color: #CBD5E1; }
+    .dot { width: 12px; height: 12px; border-radius: 50%; background: #fff; animation: pulse 1.3s infinite; }
+    .offline .dot { animation: none; background: #64748B; }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
+    .loc-tag {
+      margin-left: 10px; background: rgba(8, 27, 56, 0.9); color: #fff;
+      padding: 8px 16px; border-radius: 6px; font-size: 18px; font-weight: 700;
+    }
+    .watermark { height: 56px; filter: drop-shadow(0 4px 12px rgba(0,0,0,0.5)); }
+    .lower-third {
+      position: fixed; left: 40px; right: 40px; bottom: 42px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .nameplate {
+      align-self: flex-start; display: inline-flex; align-items: center;
+      background: #081B38; color: #fff; border-left: 6px solid #D90016;
+      padding: 8px 18px; font-size: 18px; font-weight: 700;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.45);
+    }
+    .lt-bar {
+      display: flex; align-items: stretch; border-radius: 4px; overflow: hidden;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+    }
+    .lt-brand {
+      background: #D90016; color: #fff; padding: 12px 22px;
+      font-weight: 900; font-size: 22px; letter-spacing: 0.05em; white-space: nowrap;
+    }
+    .lt-text {
+      flex: 1; background: rgba(255,255,255,0.96); color: #081B38;
+      padding: 12px 24px; font-size: 24px; font-weight: 800;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="bug-top">
+    <div style="display:flex;align-items:center">
+      <span id="live-pill" class="live-pill offline"><span class="dot"></span><span id="live-label">OFFLINE</span></span>
+      <span id="loc-tag" class="loc-tag">Hyderabad</span>
+    </div>
+    <img src="/assets/te-watermark.svg" alt="TE NEWS" class="watermark">
+  </div>
+  <div class="lower-third">
+    <div id="nameplate" class="nameplate">Telangana Echo Desk</div>
+    <div id="lt-bar" class="lt-bar hidden">
+      <div class="lt-brand">TE NEWS</div>
+      <div id="lt-text" class="lt-text"></div>
+    </div>
+  </div>
+  <script>
+    function apply(d) {
+      const isLive = d.status === 'live'
+      const pill = document.getElementById('live-pill')
+      pill.classList.toggle('offline', !isLive)
+      document.getElementById('live-label').textContent = isLive ? 'LIVE' : String(d.status || 'OFFLINE').toUpperCase()
+      document.getElementById('loc-tag').textContent = d.location || 'Hyderabad'
+      document.getElementById('nameplate').textContent = d.reporter || 'TE NEWS Desk'
+      const ltBar = document.getElementById('lt-bar')
+      if (d.lowerThird && d.lowerThird.trim()) {
+        ltBar.classList.remove('hidden')
+        document.getElementById('lt-text').textContent = d.lowerThird
+      } else {
+        ltBar.classList.add('hidden')
+      }
+    }
+    fetch('/api/live').then(r => r.json()).then(apply).catch(() => {})
+    let seq = -1
+    const poll = async () => {
+      try {
+        const r = await fetch(seq < 0 ? '/api/sync' : `/api/sync?since=${seq}`, { cache: 'no-store' })
+        if (!r.ok) return
+        const j = await r.json()
+        if (seq < 0) { seq = j.seq || 0; return }
+        seq = j.seq || seq
+        for (const ev of (j.events || [])) {
+          if (ev.event === 'live_status' && ev.payload) apply(ev.payload)
+        }
+      } catch {}
+    }
+    poll()
+    setInterval(poll, 3500)
+  </script>
+</body>
+</html>

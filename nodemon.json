@@ -1,0 +1,5 @@
+{
+  "watch": ["server.mjs", "lib/", "public/", ".env"],
+  "ext": "mjs,js,html,css,json",
+  "ignore": ["data.json", "pending.json", "uploads/*", "backups/*", "*.db", "*.db-wal", "*.db-shm", "node_modules/*"]
+}

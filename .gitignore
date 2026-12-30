@@ -1,0 +1,9 @@
+.env
+data.json
+pending.json
+uploads/
+node_modules/
+backups/
+*.db
+*.db-wal
+*.db-shm

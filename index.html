@@ -1,0 +1,64 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Telangana Echo News</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#101b32;font:15px Arial,sans-serif;--red:#d91931}header,main,footer>div{width:min(1220px,92%);margin:auto}button,a{cursor:pointer;color:inherit;background:none;border:none;text-decoration:none;font:inherit;font-weight:700;padding:0}button:hover,a:hover{color:var(--red)}.row,nav{display:flex;align-items:center;gap:20px}.spread{justify-content:space-between}.bar,footer{background:#101b32;color:white}.bar>div{width:min(1220px,92%);margin:auto;font-size:12px;padding:10px 0}.logo{display:flex;align-items:center;font-size:clamp(24px,3vw,42px);letter-spacing:-2px;font-weight:1000}.logo span,b,.active{color:var(--red)}.logo i{width:1em;height:1em;background:repeating-conic-gradient(#ef2139 0 49deg,white 49deg 60deg);border-radius:50%;margin-right:7px;display:grid;place-items:center}.logo i:after{content:'';background:#101b32;border:3px solid white;width:43%;height:43%;border-radius:50%}.mast{padding:21px 0}.pill,.primary{background:var(--red);color:white!important;padding:12px 18px;border-radius:5px}.pill:hover,.primary:hover{background:#af1224}nav{overflow:auto;white-space:nowrap;border-top:1px solid #ddd;border-bottom:2px solid #101b32;justify-content:space-between;scrollbar-width:thin}nav button{padding:15px 0;border-bottom:3px solid transparent}nav .active{border-color:var(--red)}.ticker{background:#fff2f3;margin:20px 0;gap:15px}.ticker b,.tag{background:var(--red);color:white;font-size:12px;padding:13px;text-transform:uppercase;letter-spacing:.6px;white-space:nowrap}.ticker button:first-of-type{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ticker button:last-child{margin-right:14px}.layout{display:grid;grid-template-columns:1.87fr 1fr;gap:30px}.hero,.photo{position:relative;overflow:hidden;border-radius:9px}.hero{display:flex;align-items:end;min-height:440px;text-align:left;color:white!important;background:#101b32}.photo{background-image:url(photos.png);background-size:202% 202%;aspect-ratio:1.65;display:block;background-color:#cdd3db}.hero .photo,.shade{position:absolute;inset:0;aspect-ratio:auto}.shade{background:linear-gradient(transparent 18%,#07122433 36%,#061025f7)}.copy{position:relative;padding:32px}.tag{padding:6px 10px;border-radius:3px}h1{font-size:clamp(29px,3.25vw,48px);letter-spacing:-1px;line-height:1.1;margin:18px 0}small{font-size:12px;font-weight:400}.section{display:flex;align-items:center;gap:10px;font-size:24px;letter-spacing:-.6px;margin:0 0 8px}.section:before{content:'';height:24px;width:5px;background:var(--red)}.section:after{content:'';height:1px;background:#d7dce4;flex:1}.item{display:grid;grid-template-columns:1fr 32%;text-align:left;gap:14px;width:100%;padding:15px 0;border-bottom:1px solid #ddd;align-items:center;line-height:1.25;font-size:17px}.item .photo{aspect-ratio:1.45}em{display:block;font:700 11px Arial;text-transform:uppercase;color:var(--red);letter-spacing:1px;margin:0 0 7px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:26px;margin-top:20px}.card{text-align:left;align-self:start;font-size:21px;line-height:1.25}.card em{margin-top:14px}.more{margin-top:36px}footer{margin-top:60px;padding:40px 0;line-height:2}footer .row,.wrap{flex-wrap:wrap}dialog{border:0;border-radius:12px;width:min(700px,96%);padding:26px;color:inherit}dialog::backdrop{background:#081429ac}dialog p{white-space:pre-wrap;line-height:1.7;font-size:18px}input,textarea,select{width:100%;padding:12px;border:1px solid #bdc5d1;border-radius:5px;margin:6px 0;font:inherit}textarea{height:130px}.close{float:right;font-size:26px;margin-left:15px}.line{padding:14px 0;border-bottom:1px solid #ddd}.line button{text-align:left}.line button:first-child{flex:1}:lang(te) h1,:lang(te) .item,:lang(te) .card{line-height:1.45;letter-spacing:0}.muted{color:#657084}#status{color:#bd1830}main{min-height:50vh}
+@media(max-width:850px){.layout{grid-template-columns:1fr}.grid{grid-template-columns:1fr 1fr}.hero{min-height:365px}.copy{padding:20px}.row{gap:12px}.item{grid-template-columns:1fr 112px}.hide{display:none}.pill{padding:10px;font-size:12px}.ticker b{font-size:10px;padding:12px 7px}.card{font-size:17px}.grid{gap:16px}.logo{letter-spacing:-1px}dialog{padding:16px}}
+</style>
+<div id="root"></div><dialog id="box"></dialog>
+<script>
+const $=id=>document.getElementById(id),box=$('box'),esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
+let lang=localStorage.plLang||(navigator.language.startsWith('te')?'te':'en'),feed=[],all=[],cat=-1,tick=0
+const t=(a,b)=>lang==='te'?b:a,names=()=>t('LIVE Ground Expose Politics FactCheck Bhoomi Citizen Talks Business 60','లైవ్ గ్రౌండ్ ఎక్స్‌పోజ్ రాజకీయాలు ఫ్యాక్ట్‌చెక్ భూమి పౌరులు ముఖాముఖి వ్యాపారం 60').split(' '),yt='https://www.youtube.com/@Telangana EchoTelugu'
+const photo=p=>/^\d$/.test(p.img)?'<span class="photo" style="background-position:'+((p.img%2)*100)+'% '+(p.img>1?100:0)+'%"></span>':'<img class="photo" style="width:100%;height:100%;object-fit:cover" src="'+esc(p.img)+'">'
+const label=p=>names()[p.cat],title=p=>esc(p[lang][0]),meta=p=>p.demo?t('Sample story','నమూనా కథనం'):new Date(p.date).toLocaleString(lang+'-IN')
+function card(p,style='card'){return '<button class="'+style+'" onclick="story('+feed.indexOf(p)+')">'+(style==='card'?photo(p):'')+'<span><em>'+label(p)+'</em>'+title(p)+'</span>'+(style==='item'?photo(p):'')+'</button>'}
+function draw(){
+ document.documentElement.lang=lang
+ let a=feed.filter(p=>cat<0||cat===p.cat),p=a[0],q=feed[tick%feed.length]
+ $('root').innerHTML=`<div class="bar"><div class="row spread"><span>${new Date().toLocaleDateString(lang+'-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'})} <span class="hide">　 |　 ${t('Hyderabad, Telangana','హైదరాబాద్, తెలంగాణ')}</span></span><button onclick="localStorage.plLang=lang=t('te','en');draw()">English　 |　 తెలుగు</button></div></div>
+ <header><div class="row spread mast"><button class="logo" onclick="go(-1)"><i></i>PUBLIC<span>LENS</span></button><div class="row"><button aria-label="Search" onclick="search()"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="10" cy="10" r="7.5"/><path d="M16 16L23 23"/></svg></button><a class="pill" href="${yt}/live">▶　${t('Watch Live','లైవ్ చూడండి')}</a></div></div>
+ <nav>${[t('Home','హోమ్'),...names()].map((n,i)=>'<button class="'+(cat===i-1?'active':'')+'" onclick="go('+(i-1)+')">'+(i===1?'<b>● </b>':'')+n+'</button>').join('')}</nav></header>
+ <main>${q?`<div class="ticker row"><b>${t('In focus','ప్రధానాంశం')}</b><button onclick="story(${feed.indexOf(q)})">${title(q)}</button><button aria-label="Previous" onclick="tick+=feed.length-1;draw()">❮</button><button aria-label="Next" onclick="tick++;draw()">❯</button></div>`:''}
+ ${cat>=0?'<h2>Telangana Echo '+names()[cat]+'</h2>':''}
+ ${!p?t('No stories yet','ఇంకా కథనాలు లేవు'):cat>=0?'<div class="grid">'+a.map(x=>card(x)).join('')+'</div>':`
+ <div class="layout"><button class="hero" onclick="story(0)">${photo(p)}<span class="shade"></span><div class="copy"><span class="tag">${label(p)}</span><h1>${title(p)}</h1><small>Telangana Echo News　 •　 ${meta(p)}</small></div></button>
+ <aside><h2 class="section">${t('Latest News','తాజా వార్తలు')}</h2>${a.slice(1,5).map(x=>card(x,'item')).join('')}</aside></div>
+ ${a.length>5?'<h2 class="section more">'+t('More Stories','మరిన్ని కథనాలు')+'</h2><div class="grid">'+a.slice(5).map(x=>card(x)).join('')+'</div>':''}`}
+ </main><footer><div><strong>Telangana Echo News</strong>　 ${t('Your Voice. Our Echo.','మీ గొంతు. మా దృష్టి.')}<div class="row"><a href="${yt}">YouTube @Telangana EchoTelugu</a><a href="https://www.instagram.com/telanganaechonews/">Instagram @telanganaechonews</a></div><div class="row"><a href="mailto:contact@telanganaecho.in">contact@telanganaecho.in</a><a href="mailto:news@telanganaecho.in">${t('Submit news','వార్తలు పంపండి')} · news@telanganaecho.in</a></div><div class="row spread">© Telangana Echo Media Network · telanganaecho.in<button onclick="admin()">${t('Admin','అడ్మిన్')}</button></div></div></footer>`
+}
+function go(i){cat=i;draw();document.querySelector('nav .active').scrollIntoView({block:'nearest',inline:'nearest'})}
+function modal(html){box.innerHTML='<button class="close" aria-label="Close" onclick="box.close()">×</button>'+html+'<div id="status" role="alert"></div>';if(!box.open)box.showModal();box.scrollTop=0}
+function story(i){let p=feed[i];modal('<em>Telangana Echo '+label(p)+'</em><h2>'+title(p)+'</h2><p class="muted">'+meta(p)+'</p>'+photo(p)+'<p>'+esc(p[lang][1])+'</p><button onclick="localStorage.plLang=lang=t(\'te\',\'en\');draw();story('+i+')">'+t('తెలుగు','English')+'</button>')}
+function search(){modal('<h2>'+t('Search news','వార్తలు వెతకండి')+'</h2><input id="query" oninput="results()" autofocus><div id="matches"></div>');results()}
+function results(){$('matches').innerHTML=feed.filter(p=>[...p.en,...p.te].join(' ').toLowerCase().includes($('query').value.toLowerCase())).map(p=>card(p,'item')).join('')||t('No matches','ఫలితాలు లేవు')}
+async function api(path,data={}){
+ let r=await fetch('/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
+ if(!r.ok)throw Error(r.status===401?'Sign in again or check your password.':r.status===503?'Set TRANSLATE_KEY on the server or enter both languages manually.':'Request failed. Check your inputs and translation settings.')
+ return r.json()
+}
+async function action(path,data){
+ try{all=await api(path,data);await refresh();if(path==='logout')box.close();else desk()}catch(e){$('status').textContent=e.message}
+}
+function admin(){modal('<h2>Telangana Echo Admin</h2><form onsubmit="event.preventDefault();window.action(\'login\',{password:$(\'pw\').value})"><input id="pw" type="password" autocomplete="current-password" required placeholder="Admin password"><button class="primary">Sign in</button></form>')}
+function desk(){modal('<h2>Newsroom</h2><div class="row spread"><button class="primary" onclick="edit()">+ New story</button><button onclick="action(\'logout\')">Sign out</button></div>'+all.map((p,i)=>`<div class="line row"><button onclick="edit(${i})"><em>${p.demo?'Sample':p.live?'Published':'Draft'} · ${label(p)}</em>${esc(p.en[0]||p.te[0]||'Untitled')}</button><button onclick="if(confirm('Delete this story?'))action('delete',{id:all[${i}].id})">Delete</button></div>`).join(''))}
+function edit(i){
+ let p=all[i]||{cat:1,en:['',''],te:['',''],img:'0'}
+ modal(`<button onclick="desk()">← Newsroom</button><h2>Story editor</h2><select id="category">${'LIVE Ground Expose Politics FactCheck Bhoomi Citizen Talks Business 60'.split(' ').map((n,j)=>'<option '+(p.cat===j?'selected':'')+'>Telangana Echo '+n+'</option>').join('')}</select>
+ <label>Cover · HTTPS image URL or sample number (0 city, 1 farm, 2 offices, 3 assembly)<input id="img" value="${esc(p.img)}"></label>
+ ${['en','te'].map(l=>`<div class="row spread"><strong>${l==='en'?'English':'తెలుగు'}</strong><button onclick="translateText('${l}')">Translate to ${l==='en'?'Telugu':'English'} →</button></div><input placeholder="Headline" id="${l}0" value="${esc(p[l][0])}"><textarea placeholder="Article" id="${l}1">${esc(p[l][1])}</textarea>`).join('')}
+ <div class="row"><button class="primary" onclick="submitPost(${i},true)">Publish</button><button onclick="submitPost(${i},false)">Save as draft</button></div>`)
+}
+const fields=l=>[0,1].map(j=>$(l+j).value.trim())
+async function translateText(l){
+ const target=l==='en'?'te':'en',out=$('status')
+ if(fields(target).some(Boolean)&&!confirm('Replace the existing translation?'))return
+ out.textContent='Translating…'
+ try{let a=await api('translate',{target,q:fields(l)});if(out!==$('status'))return;a.forEach((s,i)=>$(target+i).value=s);out.textContent='Review the translation before publishing.'}catch(e){out.textContent=e.message}
+}
+function submitPost(i,live){
+ let en=fields('en'),te=fields('te')
+ if(live&&![...en,...te].every(Boolean))return $('status').textContent='Enter or translate both headlines and articles first.'
+ action('save',{en,te,live,id:all[i]?.id,img:$('img').value.trim(),cat:$('category').selectedIndex})
+}
+async function refresh(){feed=await (await fetch('/feed')).json();draw()}
+refresh()
+</script>

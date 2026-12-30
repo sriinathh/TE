@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 96" fill="none" role="img" aria-label="Hyderabad skyline illustration featuring Charminar, domes, and HITEC City towers">
+  <g fill="#B6C0CE" opacity="0.72">
+    <!-- Far base horizon -->
+    <rect x="0" y="90" width="560" height="6" fill="#CBD5E1"/>
+    <!-- Left modern IT towers (HITEC City) -->
+    <rect x="10" y="64" width="18" height="27"/>
+    <rect x="30" y="54" width="14" height="37"/>
+    <rect x="46" y="62" width="22" height="29"/>
+    <polygon points="70,91 70,56 84,48 84,91"/>
+    <rect x="86" y="68" width="16" height="23"/>
+    <!-- Small arches / trees bridge -->
+    <rect x="104" y="77" width="38" height="14"/>
+    <path d="M112 77c0-6 8-6 8 0M124 77c0-5 7-5 7 0"/>
+    <!-- Charminar silhouette -->
+    <g fill="#8A96A8">
+      <!-- Four minarets -->
+      <rect x="150" y="22" width="9" height="69"/>
+      <ellipse cx="154.5" cy="21" rx="6" ry="5"/>
+      <rect x="153.5" y="10" width="2" height="8"/>
+      <rect x="148" y="34" width="13" height="2.5"/>
+      <rect x="148" y="49" width="13" height="2.5"/>
+      <rect x="148" y="64" width="13" height="2.5"/>
+
+      <rect x="164" y="30" width="6.5" height="61" opacity="0.7"/>
+      <ellipse cx="167.2" cy="29" rx="4.2" ry="3.6" opacity="0.7"/>
+
+      <rect x="197.5" y="30" width="6.5" height="61" opacity="0.7"/>
+      <ellipse cx="200.8" cy="29" rx="4.2" ry="3.6" opacity="0.7"/>
+
+      <rect x="209" y="22" width="9" height="69"/>
+      <ellipse cx="213.5" cy="21" rx="6" ry="5"/>
+      <rect x="212.5" y="10" width="2" height="8"/>
+      <rect x="207" y="34" width="13" height="2.5"/>
+      <rect x="207" y="49" width="13" height="2.5"/>
+      <rect x="207" y="64" width="13" height="2.5"/>
+
+      <!-- Main Charminar body -->
+      <rect x="157" y="47" width="54" height="44"/>
+      <!-- Upper gallery arches -->
+      <rect x="157" y="42" width="54" height="5"/>
+      <rect x="159" y="38" width="50" height="4"/>
+      <!-- Central grand arch cutout -->
+      <path d="M174 91V69c0-7 10-12 10-12s10 5 10 12v22z" fill="#FFFFFF" opacity="0.88"/>
+      <path d="M163 60c0-3 3.5-5 3.5-5s3.5 2 3.5 5v6h-7zM180.5 53c0-3 3.5-5 3.5-5s3.5 2 3.5 5v6h-7zM198 60c0-3 3.5-5 3.5-5s3.5 2 3.5 5v6h-7z" fill="#FFFFFF" opacity="0.65"/>
+    </g>
+
+    <!-- Old City domes & minarets -->
+    <rect x="226" y="66" width="28" height="25"/>
+    <path d="M229 66c0-9 11-14 11-14s11 5 11 14z"/>
+    <rect x="239.5" y="46" width="1.5" height="7"/>
+
+    <!-- Secretariat / High Court grand dome -->
+    <rect x="262" y="62" width="84" height="29" fill="#98A4B5"/>
+    <rect x="258" y="62" width="8" height="29" fill="#8A96A8"/>
+    <rect x="342" y="62" width="8" height="29" fill="#8A96A8"/>
+    <path d="M261 62c0-5 5-8 5-8s5 3 5 8zM345 62c0-5 5-8 5-8s5 3 5 8z" fill="#8A96A8"/>
+    <path d="M283 62c0-18 21-28 21-28s21 10 21 28z" fill="#98A4B5"/>
+    <rect x="299" y="25" width="10" height="9" fill="#98A4B5"/>
+    <rect x="303" y="15" width="2" height="12" fill="#98A4B5"/>
+    <!-- Tiny windows -->
+    <g fill="#FFFFFF" opacity="0.55">
+      <rect x="272" y="72" width="4" height="9" rx="2"/>
+      <rect x="282" y="72" width="4" height="9" rx="2"/>
+      <rect x="292" y="72" width="4" height="9" rx="2"/>
+      <rect x="302" y="72" width="4" height="9" rx="2"/>
+      <rect x="312" y="72" width="4" height="9" rx="2"/>
+      <rect x="322" y="72" width="4" height="9" rx="2"/>
+      <rect x="332" y="72" width="4" height="9" rx="2"/>
+    </g>
+
+    <!-- Durgam Cheruvu cable bridge / Buddha statue hint -->
+    <rect x="358" y="72" width="46" height="19"/>
+    <path d="M366 72c0-7 7-11 7-11s7 4 7 11z"/>
+    <rect x="387" y="64" width="12" height="27"/>
+
+    <!-- Right modern towers (Cyber Towers / Gachibowli) -->
+    <rect x="408" y="56" width="24" height="35" fill="#9AA6B6"/>
+    <path d="M408 56h24v-6c-6-5-18-5-24 0z" fill="#9AA6B6"/>
+    <rect x="436" y="42" width="22" height="49" fill="#B2BDCB"/>
+    <polygon points="436,42 458,34 458,42" fill="#B2BDCB"/>
+    <rect x="462" y="58" width="18" height="33" fill="#9AA6B6"/>
+    <rect x="484" y="48" width="16" height="43" fill="#B2BDCB"/>
+    <rect x="504" y="64" width="20" height="27"/>
+    <rect x="528" y="71" width="18" height="20"/>
+    <!-- Cable-stayed bridge hint on far right -->
+    <line x1="518" y1="36" x2="518" y2="90" stroke="#9AA6B6" stroke-width="2.5"/>
+    <line x1="518" y1="38" x2="495" y2="85" stroke="#B2BDCB" stroke-width="0.9"/>
+    <line x1="518" y1="45" x2="501" y2="85" stroke="#B2BDCB" stroke-width="0.9"/>
+    <line x1="518" y1="38" x2="544" y2="85" stroke="#B2BDCB" stroke-width="0.9"/>
+    <line x1="518" y1="45" x2="538" y2="85" stroke="#B2BDCB" stroke-width="0.9"/>
+  </g>
+</svg>

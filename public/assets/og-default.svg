@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" fill="none">
+  <rect width="1200" height="630" fill="#071B38"/>
+  <rect x="0" y="0" width="1200" height="12" fill="#E50914"/>
+  <rect x="72" y="90" width="136" height="136" rx="10" fill="#E50914"/>
+  <text x="140" y="183" text-anchor="middle" fill="#FFFFFF" font-family="Georgia, serif" font-weight="800" font-style="italic" font-size="78" letter-spacing="-3">TE</text>
+  <text x="236" y="156" fill="#FFFFFF" font-family="'Playfair Display', Georgia, serif" font-weight="800" font-size="74">Telangana Echo</text>
+  <text x="236" y="210" fill="#CBD5E1" font-family="'Noto Sans Telugu', Inter, sans-serif" font-weight="600" font-size="32">ప్రజల గొంతుక — తెలంగాణ ప్రతిధ్వని</text>
+  <line x1="72" y1="295" x2="1128" y2="295" stroke="#1E3A5F" stroke-width="2"/>
+  <text x="72" y="370" fill="#FFFFFF" font-family="Inter, sans-serif" font-weight="700" font-size="40">Independent Trilingual Digital News</text>
+  <text x="72" y="424" fill="#94A3B8" font-family="Inter, sans-serif" font-weight="500" font-size="28">Telugu • English • Hindi | Live TV • e-Paper • 33 Districts</text>
+  <text x="72" y="560" fill="#E50914" font-family="Inter, sans-serif" font-weight="800" font-size="24" letter-spacing="2">TELANGANA ECHO MEDIA</text>
+</svg>

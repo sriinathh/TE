@@ -1,0 +1,16 @@
+{
+  "name": "telangana-echo",
+  "version": "8.0.0",
+  "description": "Telangana Echo Media — trilingual digital news, e-Paper (తెలంగాణ ఎకో) and TE LIVE broadcasting platform",
+  "type": "module",
+  "main": "server.mjs",
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "nodemon server.mjs",
+    "dev:watch": "node --watch --watch-path=server.mjs --watch-path=lib --watch-path=public server.mjs",
+    "check": "node --check server.mjs && node --check lib/db.mjs && node --check lib/cloudinary.mjs && node --check lib/dynamic.mjs && node --check lib/dynamic-routes.mjs && node --check lib/v3.mjs && node --check lib/v4.mjs && node --check public/i18n.js && node --check public/poster.js && node --check public/app.js && node --check public/admin.js"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  }
+}
