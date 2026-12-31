@@ -37,8 +37,8 @@ if (fs.existsSync('.env')) {
 
 const env = process.env
 const isProd = Boolean(env.RENDER || env.NODE_ENV === 'production')
-const PORT = Number(env.PORT || 3000)
-const HOST = env.HOST || (isProd || env.PORT ? '0.0.0.0' : '127.0.0.1')
+const PORT = Number(env.PORT) || 3000
+const HOST = isProd ? '0.0.0.0' : (env.HOST || '127.0.0.1')
 const adminPassword = env.ADMIN_PASSWORD || randomBytes(12).toString('hex')
 const reporterPassword = env.REPORTER_PASSWORD || randomBytes(12).toString('hex')
 
@@ -358,6 +358,7 @@ const server = http.createServer(async (req, res) => {
         } catch {}
         return sendJson(res, {
           status: dbStatus === 'connected' ? 'ok' : 'degraded',
+          app: 'Telangana Echo',
           version: '8.0.0',
           uptimeSec: Math.round(process.uptime()),
           database: dbStatus
@@ -1736,10 +1737,13 @@ server.on('error', (err) => {
 })
 
 server.listen(PORT, HOST, () => {
-  console.log(`Telangana Echo 8.0 running at http://${HOST}:${PORT}`)
-  console.log(`Health check: http://${HOST}:${PORT}/health`)
+  const addr = server.address()
+  const boundHost = addr && typeof addr === 'object' ? addr.address : HOST
+  const boundPort = addr && typeof addr === 'object' ? addr.port : PORT
+  console.log(`Telangana Echo 8.0 listening on http://${boundHost}:${boundPort} (NODE_ENV=${env.NODE_ENV || 'development'})`)
+  console.log(`Health check: http://${boundHost}:${boundPort}/health`)
   if (!isProd) {
-    console.log(`Admin Studio: http://${HOST}:${PORT}/admin`)
+    console.log(`Admin Studio: http://${boundHost}:${boundPort}/admin`)
   }
 })
 
