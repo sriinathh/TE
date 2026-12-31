@@ -36,14 +36,15 @@ if (fs.existsSync('.env')) {
 }
 
 const env = process.env
+const isProd = Boolean(env.RENDER || env.NODE_ENV === 'production')
 const PORT = Number(env.PORT || 3000)
-const HOST = env.HOST || '127.0.0.1'
+const HOST = env.HOST || (isProd || env.PORT ? '0.0.0.0' : '127.0.0.1')
 const adminPassword = env.ADMIN_PASSWORD || randomBytes(12).toString('hex')
 const reporterPassword = env.REPORTER_PASSWORD || randomBytes(12).toString('hex')
 
 if (adminPassword.length < 8) throw Error('ADMIN_PASSWORD must be at least 8 characters')
-if (!env.ADMIN_PASSWORD) console.log('Temporary admin password:', adminPassword)
-if (!env.REPORTER_PASSWORD) console.log('Temporary reporter password:', reporterPassword)
+if (!isProd && !env.ADMIN_PASSWORD) console.log('Temporary admin password generated (set ADMIN_PASSWORD in .env)')
+if (!isProd && !env.REPORTER_PASSWORD) console.log('Temporary reporter password generated (set REPORTER_PASSWORD in .env)')
 
 if (!fs.existsSync('uploads')) fs.mkdirSync('uploads', { recursive: true })
 const db = initDatabase({ adminPassword, reporterPassword })
@@ -349,6 +350,19 @@ const server = http.createServer(async (req, res) => {
     // ===============================================================
     if (req.method === 'GET') {
       if (pathname === '/favicon.ico') return serveFile(res, path.join('public', 'icon.svg'))
+      if (pathname === '/health') {
+        let dbStatus = 'disconnected'
+        try {
+          db.prepare('SELECT 1 as ok').get()
+          dbStatus = 'connected'
+        } catch {}
+        return sendJson(res, {
+          status: dbStatus === 'connected' ? 'ok' : 'degraded',
+          version: '8.0.0',
+          uptimeSec: Math.round(process.uptime()),
+          database: dbStatus
+        }, dbStatus === 'connected' ? 200 : 503)
+      }
       if (/^\/clipping\/[^/]+\/?$/.test(pathname)) return serveFile(res, path.join('public', 'clipping.html'))
       if (/^\/profile\/[^/]+\/?$/.test(pathname)) return serveFile(res, path.join('public', 'profile.html'))
 
@@ -1037,7 +1051,8 @@ const server = http.createServer(async (req, res) => {
       db.prepare('INSERT INTO sessions (token, user_id, role, created_at, expires_at) VALUES (?,?,?,?,?)')
         .run(token, user.id, user.role, now, exp)
       logAudit(user, 'login_success', `${ROLE_LABELS[user.role]} signed in`, ip)
-      const cookie = `te_session=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${12 * 3600}${env.SECURE_COOKIE ? '; Secure' : ''}`
+      const isHttps = req.headers['x-forwarded-proto'] === 'https' || Boolean(env.SECURE_COOKIE)
+      const cookie = `te_session=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${12 * 3600}${isHttps ? '; Secure' : ''}`
       return sendJson(
         res,
         { ok: true, user: { id: user.id, username: user.username, name: user.name, role: user.role, roleLabel: ROLE_LABELS[user.role], permissions: ROLE_PERMS[user.role] || [] } },
@@ -1715,10 +1730,17 @@ server.requestTimeout = 0
 server.keepAliveTimeout = 65_000
 server.headersTimeout = 66_000
 
+server.on('error', (err) => {
+  console.error('Server startup error:', err.message)
+  process.exit(1)
+})
+
 server.listen(PORT, HOST, () => {
   console.log(`Telangana Echo 8.0 running at http://${HOST}:${PORT}`)
-  console.log(`Admin Studio: http://${HOST}:${PORT}/admin`)
-  console.log(`Database: ${path.resolve(DB_PATH)}`)
+  console.log(`Health check: http://${HOST}:${PORT}/health`)
+  if (!isProd) {
+    console.log(`Admin Studio: http://${HOST}:${PORT}/admin`)
+  }
 })
 
 function shutdown(sig) {

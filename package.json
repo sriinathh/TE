@@ -8,7 +8,7 @@
     "start": "node server.mjs",
     "dev": "node scripts/dev.mjs",
     "dev:watch": "node --watch --watch-path=server.mjs --watch-path=lib --watch-path=public server.mjs",
-    "check": "node --check server.mjs && node --check lib/db.mjs && node --check lib/cloudinary.mjs && node --check lib/dynamic.mjs && node --check lib/dynamic-routes.mjs && node --check lib/v3.mjs && node --check lib/v4.mjs && node --check public/i18n.js && node --check public/poster.js && node --check public/app.js && node --check public/admin.js"
+    "check": "node --check server.mjs && node --check scripts/dev.mjs && node --check lib/db.mjs && node --check lib/ai.mjs && node --check lib/cloudinary.mjs && node --check lib/gdrive.mjs && node --check lib/v6-schema.mjs && node --check lib/v6-routes.mjs && node --check lib/clipping-studio.mjs && node --check lib/echo-suite.mjs && node --check lib/credentials.mjs && node --check lib/dynamic.mjs && node --check lib/dynamic-routes.mjs && node --check lib/v3.mjs && node --check lib/v4.mjs && node --check public/i18n.js && node --check public/poster.js && node --check public/news-studio.js && node --check public/credentials.js && node --check public/app.js && node --check public/admin.js"
   },
   "engines": {
     "node": ">=22.5.0"
