@@ -2,6 +2,7 @@ services:
   - type: web
     name: telangana-echo
     env: node
+    plan: free
     buildCommand: npm install
     startCommand: npm start
     healthCheckPath: /health
@@ -10,9 +11,14 @@ services:
         value: production
       - key: HOST
         value: 0.0.0.0
+      # Free plan uses writable app directory (EPHEMERAL — resets on redeploy).
+      # To persist SQLite data across redeploys, upgrade to Starter ($7/mo),
+      # uncomment the disk block below, and switch DB_PATH to /var/data/telangana_echo.db.
       - key: DB_PATH
-        value: /var/data/telangana_echo.db
-    disk:
-      name: telangana-echo-data
-      mountPath: /var/data
-      sizeGB: 1
+        value: telangana_echo.db
+      - key: DATABASE_URL
+        value: sqlite:./telangana_echo.db
+    # disk:
+    #   name: telangana-echo-data
+    #   mountPath: /var/data
+    #   sizeGB: 1
