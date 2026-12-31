@@ -62,7 +62,11 @@
   function mount() {
     if (document.getElementById('echo-ai-fab')) return
 
-    // 1. Sleek compact launcher pill (bottom-right, distinct Echo AI emblem)
+    // 1. Sleek compact launcher pill (collapsible: can hide to edge & reopen anytime)
+    const fabWrap = document.createElement('div')
+    fabWrap.id = 'echo-ai-fab-wrap'
+    fabWrap.className = 'eai-fab-wrap no-print' + (localStorage.teAiHidden === '1' ? ' is-hidden' : '')
+
     const fab = document.createElement('button')
     fab.type = 'button'
     fab.id = 'echo-ai-fab'
@@ -70,7 +74,36 @@
     fab.setAttribute('aria-label', 'Open Echo AI Assistant')
     fab.innerHTML = `${ECHO_AI_SVG}<span class="eai-fab-label">Echo AI</span>`
     fab.onclick = () => toggle(true)
-    document.body.appendChild(fab)
+
+    const hideBtn = document.createElement('button')
+    hideBtn.type = 'button'
+    hideBtn.id = 'echo-ai-hide'
+    hideBtn.className = 'eai-fab-hide'
+    hideBtn.title = 'Hide Echo AI button'
+    hideBtn.setAttribute('aria-label', 'Hide Echo AI button')
+    hideBtn.innerHTML = '›'
+    hideBtn.onclick = e => {
+      e.stopPropagation()
+      fabWrap.classList.add('is-hidden')
+      localStorage.teAiHidden = '1'
+    }
+
+    const revealBtn = document.createElement('button')
+    revealBtn.type = 'button'
+    revealBtn.id = 'echo-ai-reveal'
+    revealBtn.className = 'eai-fab-reveal no-print'
+    revealBtn.title = 'Show Echo AI'
+    revealBtn.setAttribute('aria-label', 'Show Echo AI button')
+    revealBtn.innerHTML = '‹ AI'
+    revealBtn.onclick = () => {
+      fabWrap.classList.remove('is-hidden')
+      localStorage.teAiHidden = '0'
+    }
+
+    fabWrap.appendChild(fab)
+    fabWrap.appendChild(hideBtn)
+    document.body.appendChild(fabWrap)
+    document.body.appendChild(revealBtn)
 
     // 2. Right-side Assistant Drawer
     const panel = document.createElement('aside')

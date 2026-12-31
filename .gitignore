@@ -7,3 +7,5 @@ backups/
 *.db
 *.db-wal
 *.db-shm
+
+private_credentials/

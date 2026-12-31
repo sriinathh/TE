@@ -14,7 +14,14 @@ import { initDynamicSchema } from './lib/dynamic.mjs'
 import { handleDynamicGet, handleDynamicPost } from './lib/dynamic-routes.mjs'
 import { initV3Schema, handleV3Get, handleV3Post } from './lib/v3.mjs'
 import { initV4Schema, handleV4Get, handleV4Post } from './lib/v4.mjs'
-import { isCloudinaryConfigured, parseDataUrlMedia, uploadToCloudinary, cleanupMediaAsset } from './lib/cloudinary.mjs'
+import { isCloudinaryConfigured, initCloudinarySchema, parseDataUrlMedia, uploadToCloudinary, cleanupMediaAsset } from './lib/cloudinary.mjs'
+import { initDriveSchema } from './lib/gdrive.mjs'
+import { initV6Schema } from './lib/v6-schema.mjs'
+import { runEchoAi } from './lib/ai.mjs'
+import { handleV6Request } from './lib/v6-routes.mjs'
+import { initClippingStudioSchema, handleClippingStudioRequest } from './lib/clipping-studio.mjs'
+import { initEchoSuiteSchema, handleEchoSuiteRequest } from './lib/echo-suite.mjs'
+import { initCredentialsSchema, handleCredentialsRequest } from './lib/credentials.mjs'
 
 process.chdir(import.meta.dirname)
 
@@ -43,6 +50,12 @@ const db = initDatabase({ adminPassword, reporterPassword })
 initDynamicSchema(db)
 initV3Schema(db)
 initV4Schema(db)
+initCloudinarySchema(db)
+initDriveSchema(db)
+initV6Schema(db)
+initClippingStudioSchema(db)
+initEchoSuiteSchema(db)
+initCredentialsSchema(db)
 
 // Rate limiters & live presence
 const rateBuckets = new Map() // key -> { count, resetAt }
@@ -319,11 +332,25 @@ const server = http.createServer(async (req, res) => {
       db.prepare('DELETE FROM sessions WHERE expires_at <= ?').run(Date.now())
     }
 
+    // V6 Multi-AI, Cloudinary Lifecycle, Google Drive Videos, Audio & RESTful Articles routes (GET/POST/PATCH/DELETE)
+    if (pathname.startsWith('/api/')) {
+      const handledCred = await handleCredentialsRequest({ req, res, pathname, parsed, db, sendJson, getAuthUser, hasPerm, readBody })
+      if (handledCred) return
+      const handledClip = await handleClippingStudioRequest({ req, res, pathname, parsed, db, sendJson, getAuthUser, hasPerm, readBody })
+      if (handledClip) return
+      const handledSuite = await handleEchoSuiteRequest({ req, res, pathname, parsed, db, sendJson, getAuthUser, hasPerm, readBody })
+      if (handledSuite) return
+      const handledV6 = await handleV6Request({ req, res, pathname, parsed, db, sendJson, getAuthUser, hasPerm, readBody, broadcastEvent, ip })
+      if (handledV6) return
+    }
+
     // ===============================================================
     // GET ROUTES
     // ===============================================================
     if (req.method === 'GET') {
       if (pathname === '/favicon.ico') return serveFile(res, path.join('public', 'icon.svg'))
+      if (/^\/clipping\/[^/]+\/?$/.test(pathname)) return serveFile(res, path.join('public', 'clipping.html'))
+      if (/^\/profile\/[^/]+\/?$/.test(pathname)) return serveFile(res, path.join('public', 'profile.html'))
 
       // Fast zero-reset real-time sync endpoint (works on localhost, proxies, CDNs & dev reloads)
       if (pathname === '/api/sync') {
@@ -421,7 +448,7 @@ const server = http.createServer(async (req, res) => {
       if (pathname === '/sw.js') {
         return serveFile(res, path.join('public', 'sw.js'), 'no-store, no-cache, must-revalidate')
       }
-      if (['/styles.css', '/app.js', '/pages.js', '/v4-pages.js', '/voice.js', '/echo-ai.js', '/i18n.js', '/poster.js', '/photo-editor.js', '/admin-cms.js', '/admin-v4.js', '/admin.js', '/icon.svg', '/logo.svg', '/manifest.json'].includes(pathname)) {
+      if (['/styles.css', '/app.js', '/pages.js', '/v4-pages.js', '/voice.js', '/echo-ai.js', '/i18n.js', '/poster.js', '/news-studio.js', '/credentials.js', '/photo-editor.js', '/admin-cms.js', '/admin-v4.js', '/admin.js', '/icon.svg', '/logo.svg', '/manifest.json'].includes(pathname)) {
         const isCode = /\.(js|css)$/i.test(pathname)
         return serveFile(res, path.join('public', pathname.slice(1)), isCode ? 'no-cache' : 'public, max-age=300')
       }
@@ -1635,77 +1662,25 @@ const server = http.createServer(async (req, res) => {
 
     if (pathname === '/api/admin/ai') {
       const task = String(body.task || 'headline')
-      const text = String(body.text || '').trim().slice(0, 8000)
-      const targetLang = body.target === 'te' ? 'Telugu' : body.target === 'hi' ? 'Hindi' : 'English'
-      const lang = body.lang === 'te' ? 'Telugu' : body.lang === 'hi' ? 'Hindi' : 'English'
+      const text = String(body.text || '').trim().slice(0, 12000)
+      const target = ['te', 'hi', 'en'].includes(body.target) ? body.target : 'te'
+      const lang = ['te', 'hi', 'en'].includes(body.lang) ? body.lang : 'en'
+      const provider = String(body.provider || '').toLowerCase()
       if (!text) return sendJson(res, { error: 'Enter headline, reporter notes, or article text first.' }, 400)
-
-      const prompts = {
-        writer: `Convert these reporter field notes into a clean, structured, neutral ${lang} news article (headline + lead + body paragraphs). Use ONLY facts given; do NOT invent quotes or numbers:\n\n${text}`,
-        headline: `Suggest 5 crisp, factual, journalistic ${lang} headlines (no clickbait, no invented facts) for:\n\n${text}`,
-        subheadline: `Write 3 informative 1-line subheadlines in ${lang} for:\n\n${text}`,
-        summary: `Summarize this article neutrally in 2-3 sentences in ${lang}, using ONLY facts present in the text:\n\n${text}`,
-        grammar: `Correct spelling, grammar, and clarity in ${lang} while keeping original meaning and facts unchanged:\n\n${text}`,
-        breaking: `Write 1 urgent breaking news flash (max 140 chars) and 1 scrolling ticker line in ${lang} for:\n\n${text}`,
-        categories: `Suggest the best 1 primary category, 2 subcategories, and 6 newsroom tags in ${lang} for:\n\n${text}`,
-        seo: `Write an SEO Title (max 60 chars), Meta Description (max 155 chars), and 6 keywords in ${lang} for:\n\n${text}`,
-        social: `Create tailored social captions (Instagram, Facebook, WhatsApp forward, YouTube description) with 4 hashtags in ${lang} for:\n\n${text}`,
-        script: `Draft a 45-second TV news anchor broadcast script (TE LIVE format, neutral tone, no fabricated quotes) in ${lang} based ONLY on:\n\n${text}`,
-        interview: `Suggest 7 sharp, fair, journalistic interview questions related to:\n\n${text}`,
-        layout: `Suggest an optimal newspaper broadsheet front-page layout (lead placement, column count, sidebar box, photo caption idea) for:\n\n${text}`,
-        push: `Write 2 concise mobile push alert notifications (title max 45 chars, body max 90 chars) in ${lang} for:\n\n${text}`,
-        digest: `Create a clean morning/evening Daily News Digest briefing in ${lang} from these headlines/notes:\n\n${text}`,
-        translate: `Translate the following news text accurately into ${targetLang}, preserving names, dates, numbers, and journalistic tone:\n\n${text}`,
-        factcheck: `List specific factual claims (dates, statistics, quotes, official orders) in this text that a Telangana Echo editor should verify before publishing:\n\n${text}`
-      }
-      const prompt = prompts[task] || prompts.headline
-      const sysPrompt = 'You are Echo AI, the editorial assistant for Telangana Echo Media (Telugu, English, Hindi). Never invent news, quotes, statistics, or sources. Always produce neutral journalism ready for human editorial review.'
-
-      if (env.MISTRAL_API_KEY) {
-        const model = env.MISTRAL_MODEL || 'mistral-small-latest'
-        const r = await fetch('https://api.mistral.ai/v1/chat/completions', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${env.MISTRAL_API_KEY}` },
-          body: JSON.stringify({
-            model,
-            messages: [{ role: 'system', content: sysPrompt }, { role: 'user', content: prompt }],
-            temperature: 0.3
-          }),
-          signal: AbortSignal.timeout(25_000)
+      try {
+        const out = await runEchoAi({ db, user, task, text, lang, target, style: String(body.style || ''), provider })
+        logAudit(user, 'echo_ai', `${task} (${out.provider}:${out.model})`, ip)
+        return sendJson(res, {
+          result: out.result,
+          provider: out.providerLabel,
+          providerId: out.provider,
+          model: out.model,
+          latencyMs: out.latencyMs,
+          fallbackUsed: out.fallbackUsed
         })
-        if (!r.ok) return sendJson(res, { error: `Mistral API error (${r.status})` }, 502)
-        const j = await r.json()
-        const result = j.choices?.[0]?.message?.content || ''
-        db.prepare('INSERT INTO ai_usage (id, user_id, user_name, task, provider, model, chars_in, chars_out, created_at) VALUES (?,?,?,?,?,?,?,?,?)')
-          .run(randomUUID(), user.id, user.name, task, 'mistral', model, text.length, result.length, Date.now())
-        logAudit(user, 'echo_ai', `${task} (mistral:${model})`, ip)
-        return sendJson(res, { result, provider: `Echo AI — Mistral (${model})` })
+      } catch (err) {
+        return sendJson(res, { error: err.message, attempts: err.attempts || [] }, err.status || 502)
       }
-
-      if (env.GEMINI_API_KEY) {
-        const model = env.GEMINI_MODEL || 'gemini-2.0-flash'
-        const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${env.GEMINI_API_KEY}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: sysPrompt }] },
-            contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: { temperature: 0.3 }
-          }),
-          signal: AbortSignal.timeout(25_000)
-        })
-        if (!r.ok) return sendJson(res, { error: `Gemini API error (${r.status})` }, 502)
-        const j = await r.json()
-        const result = j.candidates?.[0]?.content?.parts?.[0]?.text || ''
-        db.prepare('INSERT INTO ai_usage (id, user_id, user_name, task, provider, model, chars_in, chars_out, created_at) VALUES (?,?,?,?,?,?,?,?,?)')
-          .run(randomUUID(), user.id, user.name, task, 'gemini', model, text.length, result.length, Date.now())
-        logAudit(user, 'echo_ai', `${task} (gemini:${model})`, ip)
-        return sendJson(res, { result, provider: `Echo AI — Gemini (${model})` })
-      }
-
-      return sendJson(res, {
-        error: 'Echo AI is not configured yet. Add MISTRAL_API_KEY (and MISTRAL_MODEL) or GEMINI_API_KEY to .env and restart the server.'
-      }, 503)
     }
 
     // Restore JSON backup

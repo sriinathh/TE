@@ -59,6 +59,7 @@
     if (p === '/admin/advertisements' || p === '/admin/footer' || p === '/admin/menus') return 'adpkgs'
     if (p === '/admin/revenue') return 'ads'
     if (p === '/admin/id-cards') return 'idcards'
+    if (p === '/admin/credentials') return 'credentials'
     if (p === '/admin/performance') return 'perf'
     if (p === '/admin/integrations') return 'integrations'
     if (p === '/admin/system-health' || p === '/admin/analytics') return 'health'
@@ -726,7 +727,7 @@
           <td>${esc(p.catSlug)}</td><td>${esc(p.district)}</td>
           <td><span class="status-pill status-${esc(p.status)}">${esc(p.status)}</span></td>
           <td>${p.views || 0}</td>
-          <td><div class="row-tight"><button type="button" class="btn btn-sm" style="background:var(--md-blue);color:#fff" data-edit="${esc(p.id)}">${ms('edit')} Edit</button><button type="button" class="btn btn-outline btn-sm" data-poster="${esc(p.id)}">Poster</button></div></td>
+          <td><div class="row-tight"><button type="button" class="btn btn-sm" style="background:var(--md-blue);color:#fff" data-edit="${esc(p.id)}">${ms('edit')} Edit</button><button type="button" class="btn btn-sm" style="background:#059669;color:#fff" data-oneclick="${esc(p.id)}">${ms('bolt')} OneClick</button><button type="button" class="btn btn-sm" style="background:#071B38;color:#fff" data-newspaper="${esc(p.id)}">${ms('newspaper')} Newspaper</button><button type="button" class="btn btn-outline btn-sm" data-poster="${esc(p.id)}">Poster</button></div></td>
         </tr>`).join('') || '<tr><td colspan="7" class="muted">No articles match this filter.</td></tr>'}
       </tbody></table></div>`
   }
@@ -1073,6 +1074,7 @@
       ['ai', 'auto_awesome', t('ai'), ''],
       ['audio', 'podcasts', t('audio'), ''],
       ['group', 'Newspaper'],
+      ['newsstudio', 'auto_awesome_mosaic', 'News Design Studio', ''],
       ['epaper', 'newspaper', t('epaper'), ''],
       ['group', 'Broadcasting'],
       ['live', 'live_tv', t('live'), ''],
@@ -1088,6 +1090,7 @@
       ['polls', 'poll', t('polls'), ''],
       ['group', 'Employees'],
       ['hr', 'how_to_reg', t('hr'), ''],
+      ['credentials', 'badge', 'My Credentials', ''],
       ['idcards', 'badge', t('idcards'), ''],
       ['brandkit', 'qr_code_scanner', t('brandkit'), ''],
       can('*') ? ['users', 'groups', t('users'), ''] : null,
@@ -1112,6 +1115,7 @@
 
     const viewMap = {
       overview: viewOverview, articles: viewArticles, editor: viewEditor,
+      newsstudio: () => `<div id="ns-root"></div>`,
       assignments: viewAssignments, live: viewLive, epaper: viewEpaper,
       poster: viewPoster, photo: viewPhotoEditor, brandkit: viewBrandKit, ai: viewAi,
       inbox: () => window.TE_ADMIN_CMS.renderInbox(state.inboxTab || 'all', state.inboxData),
@@ -1119,6 +1123,7 @@
       policies: () => window.TE_ADMIN_CMS.renderPoliciesAdmin(state.inboxData),
       careers: () => window.TE_ADMIN_CMS.renderCareersAdmin(state.inboxData),
       adpkgs: () => window.TE_ADMIN_CMS.renderFooterAdmin(state.inboxData),
+      credentials: () => `<div id="cred-root"></div>`,
       idcards: () => window.TE_ADMIN_CMS.renderIdCardsManager(state.idCardsData),
       audio: () => window.TE_ADMIN_CMS.renderAudioStudio(state.audioStats),
       health: () => window.TE_ADMIN_CMS.renderSystemHealth(state.healthData),
@@ -1130,7 +1135,7 @@
       perf: () => window.TE_ADMIN_V4.renderPerformance(state.perfData)
     }
     if (state.tab === 'integrations' && !state.intData) {
-      api('/api/admin/integrations').then(d => { state.intData = d; render() }).catch(() => {})
+      api('/api/admin/integrations/summary').then(d => { state.intData = d; render() }).catch(() => {})
     }
     if (state.tab === 'idcards' && !state.idCardsData) {
       api('/api/admin/id-cards').then(d => { state.idCardsData = d; render() }).catch(() => {})
@@ -1161,7 +1166,7 @@
     }
     const bodyHtml = (viewMap[state.tab] || viewSimpleTables)()
 
-    $('adm-root').innerHTML = `
+    $('admin-root').innerHTML = `
       <div class="adm-shell ${state.sidebarCollapsed ? 'is-collapsed' : ''}" id="adm-shell">
         <aside class="adm-side">
           <div class="adm-brand"><img src="/logo.svg" width="38" height="38" alt="TE"><div><strong>Telangana Echo</strong><small>${esc(state.data.user.roleLabel)}</small></div></div>
@@ -1214,7 +1219,7 @@
         hr: ['/api/admin/hr/state', 'hrData'],
         crm: ['/api/admin/crm/state', 'crmData'],
         automations: ['/api/admin/automations', 'autoData'],
-        integrations: ['/api/admin/integrations', 'intData']
+        integrations: ['/api/admin/integrations/summary', 'intData']
       }
       const [epUrl, key] = refMap[state.tab]
       window.TE_ADMIN_V4.bindV4Admin(state.tab, api, state[key], async () => { state[key] = await api(epUrl); render() }, flash)
@@ -1262,6 +1267,37 @@
       await load(); flash('News approved & published to live website!')
     })
     document.querySelectorAll('[data-poster]').forEach(b => b.onclick = () => { state.editingId = b.dataset.poster; state.tab = 'poster'; render() })
+    document.querySelectorAll('[data-newspaper]').forEach(b => b.onclick = () => { state.editingId = b.dataset.newspaper; state.tab = 'newsstudio'; render() })
+    document.querySelectorAll('[data-oneclick]').forEach(b => b.onclick = async () => {
+      b.disabled = true; b.textContent = 'Generating…'
+      try {
+        const r = await api('/api/echo/oneclick', { articleId: b.dataset.oneclick, useAi: true })
+        const p = r.pack || {}
+        const w = document.createElement('div')
+        w.style.cssText = 'position:fixed;inset:0;z-index:999;background:rgba(15,23,42,.65);display:flex;align-items:center;justify-content:center;padding:16px'
+        w.innerHTML = `<div style="background:#fff;border-radius:16px;max-width:860px;width:100%;max-height:88vh;overflow:auto;padding:22px;box-shadow:0 24px 60px rgba(0,0,0,.35)">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+            <div><h3 style="margin:0;color:#071B38">Echo OneClick — Multi-Format Pack</h3><small style="color:#64748B">Source: ${esc(p.provider || 'template')} • Ready for human approval</small></div>
+            <button type="button" class="btn btn-outline btn-sm" id="oc-close">Close</button>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;font-size:12.5px">
+            <div class="panel"><strong>Website URL</strong><div style="word-break:break-all;margin:6px 0"><a href="${esc(p.websiteUrl)}" target="_blank">${esc(p.websiteUrl)}</a></div><a class="btn btn-navy btn-sm" href="${esc(p.clippingUrl)}" target="_blank">Open Newspaper Clipping</a></div>
+            <div class="panel"><strong>Breaking Ticker</strong><textarea rows="3" style="width:100%;margin-top:6px">${esc(p.tickerLine)}</textarea></div>
+            <div class="panel"><strong>WhatsApp Message</strong><textarea rows="4" style="width:100%;margin-top:6px">${esc(p.whatsappText)}</textarea></div>
+            <div class="panel"><strong>Instagram Caption</strong><textarea rows="4" style="width:100%;margin-top:6px">${esc(p.instagramCaption)}</textarea></div>
+            <div class="panel"><strong>YouTube Description</strong><textarea rows="4" style="width:100%;margin-top:6px">${esc(p.youtubeDescription)}</textarea></div>
+            <div class="panel"><strong>60-Sec Broadcast Script</strong><textarea rows="4" style="width:100%;margin-top:6px">${esc(p.script60s)}</textarea></div>
+            <div class="panel"><strong>Telugu / Hindi Headlines</strong><textarea rows="3" style="width:100%;margin-top:6px">${esc((p.teluguHeadline || '') + '\n' + (p.hindiHeadline || ''))}</textarea></div>
+            <div class="panel"><strong>Audio News Stream</strong><audio controls src="${esc(p.audioUrl)}" style="width:100%;margin-top:8px"></audio></div>
+          </div>
+        </div>`
+        document.body.appendChild(w)
+        w.querySelector('#oc-close').onclick = () => w.remove()
+        w.onclick = e => { if (e.target === w) w.remove() }
+        flash('Echo OneClick pack generated!')
+      } catch (err) { flash(err.message, true) }
+      finally { b.disabled = false; b.innerHTML = `${ms('bolt')} OneClick` }
+    })
     document.querySelectorAll('[data-brk-off]').forEach(b => b.onclick = async () => { await api('/api/admin/post/bulk', { ids: [b.dataset.brkOff], op: 'breaking_off' }); await load() })
 
     // Editor (Image & Video upload + Cloudinary + Echo AI)
@@ -1452,6 +1488,12 @@
     $('prog-form')?.addEventListener('submit', async e => { e.preventDefault(); await api('/api/admin/live/program/save', Object.fromEntries(new FormData(e.target).entries())); await load() })
     document.querySelectorAll('[data-prog-del]').forEach(b => b.onclick = async () => { await api('/api/admin/live/program/delete', { id: b.dataset.progDel }); await load() })
 
+    if (state.tab === 'credentials' && $('cred-root') && window.TE_CREDENTIALS) {
+      window.TE_CREDENTIALS.mountCredentials($('cred-root'), { api, flash })
+    }
+    if (state.tab === 'newsstudio' && $('ns-root') && window.TE_NEWS_STUDIO) {
+      window.TE_NEWS_STUDIO.mountStudio($('ns-root'), { articles: state.data.posts || [], api, flash, initialArticleId: state.editingId || '' })
+    }
     // Poster & Brand Kit
     if ($('ap-canvas') && window.TE_POSTER) {
       const drawAp = () => {

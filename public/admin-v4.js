@@ -155,30 +155,156 @@
       <div class="panel"><h4 style="margin-top:0">Execution Logs</h4>${data.logs.slice(0, 15).map(l => `<div style="padding:5px 0;border-bottom:1px solid var(--border);font-size:12px"><strong>${esc(l.automation_name)}</strong> — ${esc(l.detail)}</div>`).join('') || '<p class="muted">No executions logged yet.</p>'}</div>`
   }
 
+  function fmtBytes(b) {
+    const n = Number(b || 0)
+    if (n < 1024) return `${n} B`
+    if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`
+    if (n < 1024 * 1024 * 1024) return `${(n / 1024 / 1024).toFixed(1)} MB`
+    return `${(n / 1024 / 1024 / 1024).toFixed(2)} GB`
+  }
+
+  function intBadge(st) {
+    if (st === 'connected' || st === 'live' || st === 'ready') return ['published', 'Connected']
+    if (st === 'configured' || st === 'fallback_active' || st === 'disconnected') return ['pending', st === 'disconnected' ? 'Disconnected' : 'Configured']
+    if (st === 'failed' || st === 'error') return ['trashed', 'Failed']
+    if (st === 'offline') return ['draft', 'Offline']
+    return ['draft', 'Not Configured']
+  }
+
   function renderIntegrations(data) {
-    const items = data?.integrations || []
-    if (!items.length) return '<div class="panel">Checking integration readiness…</div>'
-    const badge = st => st === 'connected' ? 'published' : st === 'fallback_active' ? 'pending' : 'draft'
-    const label = st => st === 'connected' ? 'Connected' : st === 'fallback_active' ? 'Fallback Active' : 'Not Configured'
+    if (!data) return '<div class="panel">Checking live integration status…</div>'
+    // Backwards-compatible fallback if old array shape is passed
+    if (Array.isArray(data.integrations)) {
+      return `<div class="adm-grid-3">${data.integrations.map(it => `<div class="panel"><strong>${esc(it.name)}</strong><div class="muted">${esc(it.detail)}</div></div>`).join('')}</div>`
+    }
+    const ai = Array.isArray(data.ai) ? data.ai.filter(p => ['groq', 'mistral', 'openrouter'].includes(p.id)) : []
+    const routing = data.routing || {}
+    const cl = data.cloudinary || {}
+    const dr = data.drive || {}
+    const vc = data.voice || {}
+    const dbInfo = data.database || {}
+    const br = data.broadcast || {}
+
+    const aiCards = ai.map(p => {
+      const [cls, lbl] = intBadge(p.status)
+      const isPrimary = routing.primary === p.id
+      return `
+        <div class="panel" style="display:grid;gap:8px">
+          <div class="row spread" style="gap:8px">
+            <strong style="font-size:15px">${ms('psychology')} ${esc(p.label)} ${isPrimary ? '<span class="badge badge-navy" style="font-size:10px">Primary</span>' : ''}</strong>
+            <span class="status-pill status-${cls}" id="int-st-${esc(p.id)}">${lbl}</span>
+          </div>
+          <div class="muted" style="font-size:12.5px">${esc(p.role)}</div>
+          <div style="font-size:12px;color:#334155;display:grid;gap:3px">
+            <div><strong>Model:</strong> <code>${esc(p.model)}</code></div>
+            <div><strong>Requests:</strong> ${p.totalRequests} • <strong>Errors:</strong> ${p.totalErrors} • <strong>Latency:</strong> ${p.lastLatencyMs ? `${p.lastLatencyMs} ms` : '—'}</div>
+            ${p.lastOkAt ? `<div><strong>Last OK:</strong> ${new Date(p.lastOkAt).toLocaleString('en-IN')}</div>` : ''}
+            ${p.lastError ? `<div style="color:#DC2626"><strong>Last Error:</strong> ${esc(p.lastError.slice(0, 120))}</div>` : ''}
+          </div>
+          <div class="row wrap" style="gap:6px;margin-top:4px">
+            <button type="button" class="btn btn-navy btn-sm" data-int-test="${esc(p.id)}">${ms('bolt')} Test</button>
+          </div>
+        </div>`
+    }).join('')
+
+    const [clCls, clLbl] = intBadge(cl.configured ? 'connected' : 'not_configured')
+    const [drCls, drLbl] = intBadge(dr.status || (dr.configured ? 'disconnected' : 'not_configured'))
+    const [vcCls, vcLbl] = intBadge(vc.cloudConfigured ? 'connected' : 'configured')
+    const [dbCls, dbLbl] = intBadge(dbInfo.status || 'connected')
+    const [brCls, brLbl] = intBadge(br.status || 'offline')
+
     return `
       <div class="panel" style="margin-bottom:14px">
-        <div class="row spread wrap">
+        <div class="row spread wrap" style="gap:10px">
           <div>
-            <h3 style="margin:0;font-family:var(--font-serif)">Integration Settings Centre</h3>
-            <p class="muted" style="font-size:13px;margin:4px 0 0">Live server-side readiness only — API keys and secrets remain strictly masked in <code>.env</code>.</p>
+            <h3 style="margin:0;font-family:var(--font-serif)">Telangana Echo 6.0 — Integrations Hub</h3>
+            <p class="muted" style="font-size:13px;margin:4px 0 0">Live server-side status for Multi-AI, Cloudinary, Google Drive, Voice, Database &amp; Broadcast. Secret keys remain strictly hidden in <code>.env</code>.</p>
+            <div style="font-size:12px;margin-top:6px">
+              <strong>AI Routing:</strong> Primary <code>${esc(routing.primary || 'groq')}</code> → Secondary <code>${esc(routing.secondary || 'mistral')}</code> → Fallback <code>${esc(routing.fallback || 'openrouter')}</code> • Auto-Fallback: <strong>${routing.autoFallback !== false ? 'ON' : 'OFF'}</strong>
+            </div>
           </div>
-          <button type="button" class="btn btn-navy btn-sm" id="int-refresh">${ms('refresh')} Recheck Status</button>
+          <button type="button" class="btn btn-navy btn-sm" id="int-refresh">${ms('refresh')} Refresh Status</button>
         </div>
       </div>
-      <div class="adm-grid-3">
-        ${items.map(it => `
-          <div class="panel" style="display:grid;gap:6px">
-            <div class="row spread" style="gap:8px">
-              <strong style="font-size:14.5px">${esc(it.name)}</strong>
-              <span class="status-pill status-${badge(it.status)}">${label(it.status)}</span>
-            </div>
-            <div class="muted" style="font-size:12.5px">${esc(it.detail)}</div>
-          </div>`).join('')}
+
+      <div id="int-test-banner" class="banner-msg hidden" style="margin-bottom:12px"></div>
+
+      <div class="adm-grid-3" style="margin-bottom:16px">
+        ${aiCards}
+
+        <div class="panel" style="display:grid;gap:8px">
+          <div class="row spread" style="gap:8px">
+            <strong style="font-size:15px">${ms('cloud_upload')} Cloudinary</strong>
+            <span class="status-pill status-${clCls}">${clLbl}</span>
+          </div>
+          <div class="muted" style="font-size:12.5px">News photos, responsive thumbnails &amp; automatic unused-image cleanup.</div>
+          <div style="font-size:12px;color:#334155;display:grid;gap:3px">
+            <div><strong>Folder:</strong> <code>${esc(cl.folder || 'telangana-echo')}</code></div>
+            <div><strong>Media DB:</strong> ${cl.totalMediaCount || 0} files (${fmtBytes(cl.totalMediaBytes || 0)})</div>
+            <div><strong>Cleanup Queue:</strong> ${cl.pendingJobs || 0} pending • ${cl.failedJobs || 0} failed</div>
+          </div>
+          <div class="row wrap" style="gap:6px;margin-top:4px">
+            <button type="button" class="btn btn-navy btn-sm" data-int-test="cloudinary">${ms('bolt')} Test</button>
+            <button type="button" class="btn btn-outline btn-sm" id="int-cleanup-run">${ms('cleaning_services')} Run Cleanup</button>
+          </div>
+        </div>
+
+        <div class="panel" style="display:grid;gap:8px">
+          <div class="row spread" style="gap:8px">
+            <strong style="font-size:15px">${ms('video_library')} Google Drive</strong>
+            <span class="status-pill status-${drCls}">${drLbl}</span>
+          </div>
+          <div class="muted" style="font-size:12.5px">OAuth 2.0 video storage, ground reports &amp; broadcast archives.</div>
+          <div style="font-size:12px;color:#334155;display:grid;gap:3px">
+            <div><strong>Account:</strong> ${esc(dr.accountEmail || 'Not linked')}</div>
+            <div><strong>Videos:</strong> ${dr.videoCount || 0} records • <strong>Folders:</strong> ${(dr.folders || []).length}/7</div>
+            ${dr.storageQuota?.usage ? `<div><strong>Storage:</strong> ${fmtBytes(dr.storageQuota.usage)} used</div>` : ''}
+          </div>
+          <div class="row wrap" style="gap:6px;margin-top:4px">
+            ${dr.configured && !dr.connected ? `<a href="/api/drive/connect?redirect=1" class="btn btn-primary btn-sm">${ms('link')} Connect Drive</a>` : ''}
+            ${dr.connected ? `<button type="button" class="btn btn-outline btn-sm" id="int-drive-folders">${ms('create_new_folder')} Setup Folders</button><button type="button" class="btn btn-outline btn-sm" id="int-drive-disconnect">Disconnect</button>` : ''}
+            <button type="button" class="btn btn-navy btn-sm" data-int-test="drive">${ms('bolt')} Check</button>
+          </div>
+        </div>
+
+        <div class="panel" style="display:grid;gap:8px">
+          <div class="row spread" style="gap:8px">
+            <strong style="font-size:15px">${ms('record_voice_over')} Echo Voice</strong>
+            <span class="status-pill status-${vcCls}">${vcLbl}</span>
+          </div>
+          <div class="muted" style="font-size:12.5px">Telugu (te-IN), Hindi (hi-IN) &amp; English (en-IN) narration &amp; dictation.</div>
+          <div style="font-size:12px;color:#334155;display:grid;gap:3px">
+            <div><strong>Provider:</strong> <code>${esc(vc.provider || 'google-tts-fallback')}</code></div>
+            <div><strong>Available Voices:</strong> ${vc.voicesCount || 6}</div>
+          </div>
+          <div class="row wrap" style="gap:6px;margin-top:4px">
+            <button type="button" class="btn btn-navy btn-sm" data-int-test="voice">${ms('bolt')} Test</button>
+          </div>
+        </div>
+
+        <div class="panel" style="display:grid;gap:8px">
+          <div class="row spread" style="gap:8px">
+            <strong style="font-size:15px">${ms('database')} Database</strong>
+            <span class="status-pill status-${dbCls}">${dbLbl}</span>
+          </div>
+          <div class="muted" style="font-size:12.5px">${esc(dbInfo.engine || 'SQLite (WAL)')} persistent storage.</div>
+          <div style="font-size:12px;color:#334155;display:grid;gap:3px">
+            <div><strong>Size:</strong> ${fmtBytes(dbInfo.sizeBytes || 0)}</div>
+            <div><strong>Articles:</strong> ${dbInfo.articlesCount || 0} • <strong>Translations:</strong> ${dbInfo.translationsCount || 0} • <strong>Videos:</strong> ${dbInfo.videosCount || 0}</div>
+          </div>
+          <div class="row wrap" style="gap:6px;margin-top:4px">
+            <button type="button" class="btn btn-navy btn-sm" data-int-test="database">${ms('bolt')} Check</button>
+          </div>
+        </div>
+
+        <div class="panel" style="display:grid;gap:8px">
+          <div class="row spread" style="gap:8px">
+            <strong style="font-size:15px">${ms('live_tv')} Broadcasting</strong>
+            <span class="status-pill status-${brCls}">${brLbl}</span>
+          </div>
+          <div class="muted" style="font-size:12.5px">${esc(br.provider || 'YouTube Live / HLS')} public stream integration.</div>
+          <div style="font-size:12px;color:#334155">Configure YouTube Live embed or HLS URL in Broadcast Studio.</div>
+        </div>
       </div>`
   }
 
@@ -246,7 +372,62 @@
       })
     }
     if (tab === 'integrations') {
-      document.getElementById('int-refresh')?.addEventListener('click', () => { reload(); flash('Integration status refreshed.') })
+      const showMsg = (txt, isErr = false) => {
+        const b = document.getElementById('int-test-banner')
+        if (b) {
+          b.textContent = txt
+          b.className = 'banner-msg' + (isErr ? ' err' : '')
+          b.classList.remove('hidden')
+        }
+        flash(txt, isErr)
+      }
+      document.getElementById('int-refresh')?.addEventListener('click', async () => {
+        reload()
+        flash('Integration status refreshed.')
+      })
+      document.querySelectorAll('[data-int-test]').forEach(btn => {
+        btn.onclick = async () => {
+          const svc = btn.dataset.intTest
+          btn.disabled = true
+          const orig = btn.innerHTML
+          btn.textContent = 'Testing…'
+          try {
+            const r = await api('/api/admin/integrations/test', { service: svc })
+            if (r.ok || r.connected) {
+              showMsg(`${svc.toUpperCase()} connected${r.model ? ` (${r.model})` : ''}${r.latencyMs ? ` — ${r.latencyMs} ms` : ''}.`)
+            } else {
+              showMsg(`${svc.toUpperCase()}: ${r.error || r.detail || r.status || 'Not configured'}`, true)
+            }
+          } catch (err) {
+            showMsg(`${svc.toUpperCase()} test failed: ${err.message}`, true)
+          } finally {
+            btn.disabled = false
+            btn.innerHTML = orig
+          }
+        }
+      })
+      document.getElementById('int-cleanup-run')?.addEventListener('click', async () => {
+        try {
+          const r = await api('/api/media/cleanup/run', {})
+          showMsg(`Media cleanup finished: ${r.processed} queued job(s) processed.`)
+          reload()
+        } catch (err) { showMsg(err.message, true) }
+      })
+      document.getElementById('int-drive-folders')?.addEventListener('click', async () => {
+        try {
+          const r = await api('/api/drive/folders/setup', {})
+          showMsg(`Google Drive folders verified (${(r.folders || []).length} ready, ${(r.created || []).length} newly created).`)
+          reload()
+        } catch (err) { showMsg(err.message, true) }
+      })
+      document.getElementById('int-drive-disconnect')?.addEventListener('click', async () => {
+        if (!confirm('Disconnect Google Drive OAuth session? Existing Drive files will NOT be deleted.')) return
+        try {
+          await api('/api/drive/disconnect', {})
+          showMsg('Google Drive disconnected.')
+          reload()
+        } catch (err) { showMsg(err.message, true) }
+      })
     }
     if (tab === 'automations') {
       document.getElementById('auto-form')?.addEventListener('submit', async e => { e.preventDefault(); await api('/api/admin/automations/save', Object.fromEntries(new FormData(e.target).entries())); flash('Automation rule created.'); reload() })

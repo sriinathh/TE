@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="te">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Telangana Echo — Digital Newspaper Clipping</title>
+  <link rel="icon" type="image/svg+xml" href="/icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Mandali&family=Noto+Sans+Devanagari:wght@400;600;700&family=Noto+Sans+Telugu:wght@400;600;700;800&family=Noto+Serif+Telugu:wght@400;600;700;800&family=Playfair+Display:wght@700;800&family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Ramabhadra&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "Plus Jakarta Sans", "Noto Sans Telugu", system-ui, sans-serif; background: #0F172A; color: #F8FAFC; min-height: 100vh; display: flex; flex-direction: column; }
+    header { background: #071B38; border-bottom: 3px solid #E50914; padding: 12px 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; position: sticky; top: 0; z-index: 20; }
+    .brand { display: flex; align-items: center; gap: 10px; color: #fff; text-decoration: none; }
+    .brand strong { font-family: "Noto Serif Telugu", serif; font-size: 20px; display: block; line-height: 1.1; }
+    .brand small { color: #CBD5E1; font-size: 11px; }
+    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    button, a.btn { background: #1E293B; color: #fff; border: 1px solid #334155; padding: 8px 13px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+    button.primary, a.primary { background: #DC2626; border-color: #DC2626; }
+    button:hover, a.btn:hover { opacity: 0.92; }
+    main { flex: 1; padding: 20px 14px 40px; overflow: auto; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+    .canvas-stage { max-width: 100%; overflow: auto; background: #1E293B; border-radius: 14px; padding: 14px; box-shadow: 0 18px 48px rgba(0,0,0,0.45); }
+    canvas { display: block; max-width: 100%; height: auto; background: #fff; border-radius: 4px; transform-origin: top center; }
+    .meta { color: #CBD5E1; font-size: 13px; text-align: center; }
+    .share-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+    @media print { header, .meta, .share-row { display: none !important; } body { background: #fff; } .canvas-stage { box-shadow: none; padding: 0; background: #fff; } }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="/">
+      <img src="/logo.svg" alt="Telangana Echo" style="height:36px">
+      <div><strong>తెలంగాణ ఎకో</strong><small>Digital Newspaper Clipping</small></div>
+    </a>
+    <div class="toolbar">
+      <button id="z-out">−</button>
+      <button id="z-reset">100%</button>
+      <button id="z-in">+</button>
+      <button id="btn-full">Fullscreen</button>
+      <button id="btn-dl" class="primary">Download PNG</button>
+      <button id="btn-print">Print / PDF</button>
+      <a id="btn-orig" class="btn" href="/">Read Article</a>
+    </div>
+  </header>
+  <main>
+    <div id="status" class="meta">Loading Telangana Echo newspaper clipping…</div>
+    <div class="canvas-stage" id="stage">
+      <canvas id="clip-canvas"></canvas>
+    </div>
+    <div class="share-row">
+      <button id="sh-native">Share</button>
+      <a id="sh-wa" class="btn" target="_blank" rel="noopener">WhatsApp</a>
+      <a id="sh-tg" class="btn" target="_blank" rel="noopener">Telegram</a>
+      <a id="sh-fb" class="btn" target="_blank" rel="noopener">Facebook</a>
+      <a id="sh-x" class="btn" target="_blank" rel="noopener">X</a>
+      <button id="sh-copy">Copy Link</button>
+    </div>
+  </main>
+  <script src="/poster.js?v=33"></script>
+  <script src="/news-studio.js?v=1"></script>
+  <script>
+    (async () => {
+      const m = location.pathname.match(/\/clipping\/([^/]+)/)
+      const id = m ? decodeURIComponent(m[1]) : ''
+      const status = document.getElementById('status')
+      const canvas = document.getElementById('clip-canvas')
+      let zoom = 100
+      const applyZoom = () => { canvas.style.width = zoom + '%'; canvas.style.maxWidth = zoom > 100 ? 'none' : '100%' }
+      document.getElementById('z-out').onclick = () => { zoom = Math.max(40, zoom - 15); applyZoom() }
+      document.getElementById('z-in').onclick = () => { zoom = Math.min(200, zoom + 15); applyZoom() }
+      document.getElementById('z-reset').onclick = () => { zoom = 100; applyZoom() }
+      document.getElementById('btn-full').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else document.getElementById('stage').requestFullscreen?.() }
+      document.getElementById('btn-print').onclick = () => window.print()
+
+      const track = type => fetch('/api/public/clipping/' + encodeURIComponent(id) + '/event', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type }) }).catch(() => {})
+
+      try {
+        const res = await fetch('/api/public/clipping/' + encodeURIComponent(id))
+        if (!res.ok) throw new Error('Clipping not found or unpublished.')
+        const data = await res.json()
+        const cfg = { ...window.TE_NEWS_STUDIO.defaultConfig(data.article, data.article?.te?.[0] ? 'te' : 'en'), ...(data.config || {}) }
+        if (data.templateId) cfg.templateId = data.templateId
+        if (data.themeId) cfg.themeId = data.themeId
+        document.title = (cfg.headline || 'Newspaper Clipping') + ' — Telangana Echo'
+        await window.TE_NEWS_STUDIO.renderNewspaper(canvas, cfg)
+        status.textContent = `${cfg.dateStr} • ${cfg.district} • Reporter: ${cfg.reporter} • Views: ${data.views || 0}`
+
+        const origBtn = document.getElementById('btn-orig')
+        if (data.article?.slug) origBtn.href = '/news/' + encodeURIComponent(data.article.slug)
+
+        document.getElementById('btn-dl').onclick = () => {
+          track('download')
+          canvas.toBlob(b => {
+            if (!b) return
+            const a = document.createElement('a')
+            a.href = URL.createObjectURL(b)
+            a.download = `telangana-echo-${id}.png`
+            a.click()
+          }, 'image/png')
+        }
+
+        const pageUrl = location.href
+        const shareText = (cfg.headline || 'Telangana Echo') + ' — Read on Telangana Echo: ' + pageUrl
+        document.getElementById('sh-wa').href = 'https://wa.me/?text=' + encodeURIComponent(shareText)
+        document.getElementById('sh-tg').href = 'https://t.me/share/url?url=' + encodeURIComponent(pageUrl) + '&text=' + encodeURIComponent(cfg.headline || '')
+        document.getElementById('sh-fb').href = 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(pageUrl)
+        document.getElementById('sh-x').href = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(shareText)
+        document.getElementById('sh-copy').onclick = async () => { try { await navigator.clipboard.writeText(pageUrl); status.textContent = 'Public link copied!' } catch {} track('share') }
+        document.getElementById('sh-native').onclick = async () => {
+          track('share')
+          if (navigator.share) await navigator.share({ title: cfg.headline, text: shareText, url: pageUrl }).catch(() => {})
+          else navigator.clipboard?.writeText(pageUrl)
+        }
+      } catch (err) {
+        status.textContent = err.message || 'Unable to load clipping.'
+      }
+    })()
+  </script>
+</body>
+</html>

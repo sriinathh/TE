@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Professional Profile — Telangana Echo</title>
+  <link rel="icon" type="image/svg+xml" href="/icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Telugu:wght@400;600;700&family=Playfair+Display:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root { --navy: #071426; --red: #E50930; --blue: #2563EB; --gold: #D4A843; --bg: #F5F7FB; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "Plus Jakarta Sans", "Noto Sans Telugu", system-ui, sans-serif; background: var(--bg); color: #0F172A; }
+    header { background: var(--navy); color: #fff; border-bottom: 4px solid var(--red); padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; }
+    header a { color: #fff; text-decoration: none; display: flex; align-items: center; gap: 10px; font-weight: 800; }
+    .hero { background: linear-gradient(135deg, #071426 0%, #0F274A 100%); color: #fff; padding: 48px 20px 42px; text-align: center; }
+    .hero img.avatar { width: 120px; height: 120px; border-radius: 50%; object-fit: cover; border: 4px solid var(--gold); background: #1E293B; }
+    .hero h1 { font-family: "Playfair Display", Georgia, serif; font-size: clamp(28px, 4vw, 42px); margin: 14px 0 6px; }
+    .hero .role { color: var(--gold); font-weight: 700; font-size: 16px; }
+    .hero .org { color: #CBD5E1; font-size: 14px; margin-top: 4px; }
+    main { max-width: 1080px; margin: -22px auto 60px; padding: 0 16px; display: grid; gap: 18px; }
+    .card { background: #fff; border: 1px solid #E2E8F0; border-radius: 16px; padding: 22px; box-shadow: 0 4px 18px rgba(7,20,38,.05); }
+    .card h2 { margin: 0 0 12px; font-family: "Playfair Display", serif; color: var(--navy); font-size: 22px; border-bottom: 2px solid #F1F5F9; padding-bottom: 8px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+    .cert { border: 1px solid #E2E8F0; border-radius: 12px; overflow: hidden; background: #fff; }
+    .cert img { width: 100%; height: 170px; object-fit: cover; background: #F1F5F9; }
+    .cert-body { padding: 12px; font-size: 13px; }
+    .badge { display: inline-block; padding: 3px 9px; border-radius: 99px; font-size: 11px; font-weight: 700; background: #EFF6FF; color: var(--blue); }
+    .art { padding: 10px 0; border-bottom: 1px solid #F1F5F9; }
+    .art a { color: var(--navy); text-decoration: none; font-weight: 700; }
+    .art a:hover { color: var(--red); }
+    footer { text-align: center; padding: 20px; color: #64748B; font-size: 12.5px; }
+  </style>
+</head>
+<body>
+  <header>
+    <a href="/"><img src="/logo.svg" alt="TE" style="height:34px"><span>Telangana Echo</span></a>
+    <a href="/" style="font-size:13px;font-weight:600;color:#CBD5E1">← Back to News</a>
+  </header>
+  <div class="hero" id="hero">
+    <img id="pf-avatar" class="avatar" src="/icon.svg" alt="Profile">
+    <h1 id="pf-name">Loading profile…</h1>
+    <div class="role" id="pf-role"></div>
+    <div class="org" id="pf-org"></div>
+  </div>
+  <main>
+    <section class="card" id="sec-bio" style="display:none"><h2>About</h2><p id="pf-bio" style="line-height:1.65;color:#334155"></p></section>
+    <section class="card" id="sec-certs" style="display:none"><h2>Approved Public Achievements &amp; Credentials</h2><div class="grid" id="pf-certs"></div></section>
+    <section class="card" id="sec-arts" style="display:none"><h2>Published Articles &amp; Reports</h2><div id="pf-arts"></div></section>
+    <section class="card" id="sec-empty" style="display:none"><p style="color:#64748B;margin:0">Public profile details and approved redacted certificates will appear here once enabled by the administrator in Privacy settings.</p></section>
+  </main>
+  <footer>Internal staff profile • Telangana Echo Media • Only approved redacted documents are ever displayed publicly.</footer>
+  <script>
+    (async () => {
+      const m = location.pathname.match(/\/profile\/([^/]+)/)
+      const slug = m ? decodeURIComponent(m[1]) : 'srinath-potharaju'
+      try {
+        const res = await fetch('/api/public/profile/' + encodeURIComponent(slug))
+        if (!res.ok) throw new Error('Profile not found')
+        const d = await res.json()
+        document.title = (d.fullName || 'Profile') + ' — Telangana Echo'
+        document.getElementById('pf-name').textContent = d.fullName || 'Profile'
+        document.getElementById('pf-role').textContent = d.roleTitle || ''
+        document.getElementById('pf-org').textContent = [d.organization, d.office].filter(Boolean).join(' • ')
+        if (d.portraitUrl) document.getElementById('pf-avatar').src = d.portraitUrl
+        if (d.bio) {
+          document.getElementById('sec-bio').style.display = 'block'
+          document.getElementById('pf-bio').textContent = d.bio
+        }
+        if (Array.isArray(d.achievements) && d.achievements.length) {
+          document.getElementById('sec-certs').style.display = 'block'
+          document.getElementById('pf-certs').innerHTML = d.achievements.map(a => `
+            <div class="cert">
+              <a href="${a.publicImageUrl}" target="_blank"><img src="${a.publicImageUrl}" alt="${a.title}"></a>
+              <div class="cert-body">
+                <span class="badge">${a.collection === 'jmc' ? 'JMC' : 'Achievement'}</span>
+                <strong style="display:block;margin:6px 0 3px">${a.title}</strong>
+                <div style="color:#64748B;font-size:12px">${a.institution || ''} ${a.issue_date ? '• ' + a.issue_date : ''}</div>
+              </div>
+            </div>`).join('')
+        }
+        if (Array.isArray(d.articles) && d.articles.length) {
+          document.getElementById('sec-arts').style.display = 'block'
+          document.getElementById('pf-arts').innerHTML = d.articles.map(a => `
+            <div class="art"><a href="/news/${encodeURIComponent(a.slug)}">${a.title}</a><div style="color:#64748B;font-size:12px">${a.district} • ${new Date(a.createdAt).toLocaleDateString('en-IN')}</div></div>`).join('')
+        }
+        if (!d.bio && !(d.achievements?.length) && !(d.articles?.length)) {
+          document.getElementById('sec-empty').style.display = 'block'
+        }
+      } catch (err) {
+        document.getElementById('pf-name').textContent = 'Profile Unavailable'
+        document.getElementById('sec-empty').style.display = 'block'
+      }
+    })()
+  </script>
+</body>
+</html>
